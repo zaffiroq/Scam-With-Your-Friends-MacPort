@@ -43,7 +43,8 @@ SteamCMD installs the current Steam build. Check the supported version above bef
 - ARM64 Unity Mono, validated Metal shaders, native Steamworks.NET and WebRTC, local icon extraction and a locally signed app.
 - Addressables path fixes for the in-game desktop and its applications.
 - Qwen3-ASR and streaming Qwen3-TTS 0.6B Q8 through audio.cpp with Metal, voice prompt caching and an adaptive playback buffer.
-- Native decoded PCM playback for live calls, a 360 ms silence threshold for turn detection and early delivery of the game's optional short acknowledgements.
+- Native decoded PCM playback for live calls, the game's configured silence threshold (1.25 seconds by default) and early delivery of optional short acknowledgements.
+- For Russian calls, Qwen3-ASR can start transcribing after 250 ms of silence. Speech that resumes invalidates the preview. Only the final turn can be submitted, and the adapter reuses a preview only when the audio matches exactly.
 - Local saves and settings under `~/Library/Application Support/local.scamwithyourfriends.native`. Back up this directory before moving profiles.
 
 ## Verification and limitations
@@ -52,7 +53,9 @@ The original port was tested on a MacBook Air M4 with 16 GB of memory. Steam log
 
 The published checkout built and launched on the same Mac with Python 3.14.7. All 15,400 shader variants passed conversion. Unity still logs a runtime Metal pipeline error when a `float4` output targets an `R8Uint` attachment. The game continued to the menu and initialized Steam, the microphone and Qwen3-ASR. The visual impact of this error is unknown.
 
-Three Russian turns took **2.26–2.40 seconds** from the last voiced sample to audio in Unity. The server portion alone took 1.10–1.38 seconds. Warm Qwen synthesis delivered the first block in 220–260 ms. Short acknowledgements are counted separately. The remote dialogue service needs a network connection. Response time and recognition accuracy vary.
+In a local test with synthetic Russian speech, a 600 ms pause inside a sentence produced one complete transcript. The final recognition step took 6 ms after the silence threshold in the repeat test. This measures the adapter alone, without a server request or voice playback.
+
+Before the pause fix, three Russian turns took **2.26–2.40 seconds** from the last voiced sample to audio in Unity. The server portion alone took 1.10–1.38 seconds. Warm Qwen synthesis delivered the first block in 220–260 ms. Short acknowledgements are counted separately. The remote dialogue service needs a network connection. Response time and recognition accuracy vary.
 
 To inspect the result, run the commands below. Look for `[MacVoice]` and `[Turn]` in the log. The log can contain dialogue and account identifiers. Redact it before sharing.
 
