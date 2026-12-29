@@ -50,6 +50,8 @@ SteamCMD installs the current Steam build. Check the supported version above bef
 
 The original port was tested on a MacBook Air M4 with 16 GB of memory. Steam login, solo lobby, desktop, speech input and audible Russian replies worked. Windows multiplayer and invitations still need a second player for an end-to-end test.
 
+The published checkout built and launched on the same Mac with Python 3.14.7. All 15,400 shader variants passed conversion. Unity still logs a runtime Metal pipeline error when a `float4` output targets an `R8Uint` attachment. The game continued to the menu and initialized Steam, the microphone and Qwen3-ASR. The visual impact of this error is unknown.
+
 Three Russian turns took **2.26–2.40 seconds** from the last voiced sample to audio in Unity. The server portion alone took 1.10–1.38 seconds. Warm Qwen synthesis delivered the first block in 220–260 ms. Short acknowledgements are counted separately. The remote dialogue service needs a network connection. Response time and recognition accuracy vary.
 
 To inspect the result, run the commands below. Look for `[MacVoice]` and `[Turn]` in the log. The log can contain dialogue and account identifiers. Redact it before sharing.
@@ -64,4 +66,4 @@ If the build reports a checksum mismatch, check the game version and validate yo
 
 ## Credits
 
-Based on the shader conversion and icon tools from [Schedule I MacPort](https://github.com/grovebit/Schedule-I-macport/tree/cd91518447f6a1ef8af8f44e470e817087e783a0) by grovebit. See [its MIT notice](LICENSE-Schedule-I) and [HLSLcc's license](tools/hlslcc/license.txt). The builder downloads [audio.cpp](https://github.com/0xShug0/audio.cpp), [Qwen models](https://huggingface.co/audio-cpp/audio.cpp-gguf), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) and the other pinned dependencies in `build.sh` and `player.sh`. Their own terms apply. This community project is independent of the game developers, publisher, Valve and Unity.
+Based on the shader conversion and icon tools from [Schedule I MacPort](https://github.com/grovebit/Schedule-I-macport/tree/cd91518447f6a1ef8af8f44e470e817087e783a0) by grovebit. See [its MIT notice](LICENSE-ScamWithYourFriends) and [HLSLcc's license](tools/hlslcc/license.txt). The builder downloads [audio.cpp](https://github.com/0xShug0/audio.cpp), [Qwen models](https://huggingface.co/audio-cpp/audio.cpp-gguf), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET) and the other pinned dependencies in `build.sh` and `player.sh`. Their own terms apply. This community project is independent of the game developers, publisher, Valve and Unity.
