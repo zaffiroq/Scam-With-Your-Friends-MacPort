@@ -38,9 +38,39 @@ public sealed class MacVoice : IDisposable {
     static int waitingForSound;
     static bool measuring, fillerFrame;
     static float originalPause;
-    public static float ResponsePause(float seconds) {
+    // A short pause can occur inside a sentence. Only the game's final
+    // inference may submit a turn. A preview never publishes a transcript.
+    const int PreviewSilenceSamples = 4000;
+    static float[] previewSamples;
+    static Task<string> preview;
+    static bool IsRussianQwen(string language) =>
+        language == "ru" && !string.IsNullOrEmpty(modelPath) && File.Exists(modelPath);
+
+    public static bool AllowPartial(string language) => !IsRussianQwen(language);
+
+    public static float ResponsePause(float seconds, int silence, List<float> buffer, string language) {
         originalPause = seconds;
-        return Math.Min(seconds, 0.36f);
+        if (silence == 0) {
+            previewSamples = null;
+        } else if (silence >= PreviewSilenceSamples && previewSamples == null &&
+                   (preview == null || preview.IsCompleted) && IsRussianQwen(language)) {
+            // The finalizer trims trailing silence to the same 250 ms.
+            // Copy on the capture thread, before the buffer can be reused.
+            int count = buffer.Count - silence + PreviewSilenceSamples;
+            if (count >= 17600 && count <= 30 * 16000) {
+                var snapshot = new float[count];
+                buffer.CopyTo(0, snapshot, 0, count);
+                previewSamples = snapshot;
+                preview = Task.Run(() => {
+                    lock (recognitionLock) {
+                        if (quitting || OpenASR() == IntPtr.Zero) return null;
+                        IntPtr result = speech_recognize(recognition, snapshot, snapshot.Length, language);
+                        return result == IntPtr.Zero ? null : Marshal.PtrToStringAnsi(result);
+                    }
+                });
+            }
+        }
+        return seconds;
     }
     public static void UtteranceEnded(int silenceSamples) {
         finalized = Now();
@@ -250,10 +280,31 @@ public sealed class MacVoice : IDisposable {
         if (recognition == IntPtr.Zero) recognition = speech_open(modelPath, "asr");
         return recognition;
     }
-    public static Task<WhisperResult> Recognize(SafeHandle fallback, float[] samples, WhisperManager settings) {
+    public static async Task<WhisperResult> Recognize(SafeHandle fallback, float[] samples, WhisperManager settings) {
         string language = settings.language ?? "auto";
-        bool useQwen = language == "ru" && !string.IsNullOrEmpty(modelPath) && File.Exists(modelPath);
-        return Task.Run(() => {
+        bool useQwen = IsRussianQwen(language);
+        var candidate = previewSamples;
+        var pending = preview;
+        previewSamples = null;
+        if (useQwen && candidate != null && pending != null && candidate.Length == samples.Length) {
+            // A pause followed by more speech or a new call must never reuse
+            // a transcript from the previous waveform.
+            bool match = true;
+            for (int i = 0; i < samples.Length; ++i) {
+                if (samples[i] != candidate[i]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                string cached = await pending;
+                if (!string.IsNullOrWhiteSpace(cached)) {
+                    if (measuring) Debug.Log("[MacVoice] Reused pause recognition, samples: " + samples.Length);
+                    return Transcript(cached, samples.Length);
+                }
+            }
+        }
+        return await Task.Run(() => {
             lock (recognitionLock) {
                 IntPtr value = IntPtr.Zero;
                 if (useQwen && OpenASR() != IntPtr.Zero) {
@@ -272,11 +323,14 @@ public sealed class MacVoice : IDisposable {
                 } finally {
                     if (acquired) fallback.DangerousRelease();
                 }
-                var segments = new List<WhisperSegment>();
-                if (!string.IsNullOrWhiteSpace(text))
-                    segments.Add(new WhisperSegment(0, text, 0, (ulong)(samples.Length / 160)));
-                return new WhisperResult(segments, 8);
+                return Transcript(text, samples.Length);
             }
         });
+    }
+    static WhisperResult Transcript(string text, int length) {
+        var segments = new List<WhisperSegment>();
+        if (!string.IsNullOrWhiteSpace(text))
+            segments.Add(new WhisperSegment(0, text, 0, (ulong)(length / 160)));
+        return new WhisperResult(segments, 8);
     }
 }
