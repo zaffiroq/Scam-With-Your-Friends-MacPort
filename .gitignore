@@ -1,0 +1,14 @@
+/work/
+/build/
+*.app/
+__pycache__/
+*.py[cod]
+*.dylib
+*.dll
+*.exe
+*.gguf
+*.wav
+*.m4a
+*.log
+.DS_Store
+/tools/dxbc2metal/build/
