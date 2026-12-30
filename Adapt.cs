@@ -170,14 +170,12 @@ il.InsertBefore(threshold, il.Create(OpCodes.Call, language));
 il.InsertBefore(threshold, il.Create(OpCodes.Ldfld, code));
 il.InsertBefore(threshold, il.Create(OpCodes.Call, VoiceMethod("ResponsePause")));
 
-// Qwen previews run during silence. Do not enqueue repeated full-length
-// partials while the user is still talking. Other languages keep their UI.
+// Qwen previews run during silence. Keep the original partial updates
+// when the local Qwen model is missing.
 il = inference.Body.GetILProcessor();
 var original = inference.Body.Instructions.First();
 il.InsertBefore(original, il.Create(OpCodes.Ldarg_2));
 il.InsertBefore(original, il.Create(OpCodes.Brtrue_S, original));
-il.InsertBefore(original, il.Create(OpCodes.Call, language));
-il.InsertBefore(original, il.Create(OpCodes.Ldfld, code));
 il.InsertBefore(original, il.Create(OpCodes.Call, VoiceMethod("AllowPartial")));
 il.InsertBefore(original, il.Create(OpCodes.Brtrue_S, original));
 il.InsertBefore(original, il.Create(OpCodes.Ret));
