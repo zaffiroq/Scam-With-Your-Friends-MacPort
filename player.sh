@@ -50,7 +50,7 @@ export DOTNET_ROOT="$cache/dotnet" DOTNET_CLI_HOME="$cache/dotnet-home" DOTNET_C
 csc="$DOTNET_ROOT/sdk/10.0.401/Roslyn/bincore/csc.dll"
 d="$data"
 "$DOTNET_ROOT/dotnet" "$csc" -nologo -target:library -optimize+ -unsafe -nostdlib -langversion:9 -define:UNITY_STANDALONE_OSX,UNITY_STANDALONE,UNITY_64,UNITY_5_3_OR_NEWER,UNITY_2017_1_OR_NEWER,UNITY_2022_3_OR_NEWER,UNITY_6000_0_OR_NEWER -r:"$d/Managed/mscorlib.dll" -r:"$d/Managed/netstandard.dll" -r:"$d/Managed/System.dll" -r:"$d/Managed/System.Core.dll" -r:"$u/Variations/mono/Managed/UnityEngine.CoreModule.dll" -out:"$cache"/managed/com.rlabrecque.steamworks.net.dll -recurse:"$v/Runtime/*.cs"
-"$DOTNET_ROOT/dotnet" "$csc" -nologo -target:library -optimize+ -nostdlib -langversion:9 -r:"$d/Managed/mscorlib.dll" -r:"$d/Managed/netstandard.dll" -r:"$d/Managed/System.dll" -r:"$d/Managed/System.Core.dll" -r:"$u/Variations/mono/Managed/UnityEngine.CoreModule.dll" -r:"$u/Variations/mono/Managed/UnityEngine.AudioModule.dll" -r:"$d/Managed/com.whisper.unity.dll" -out:"$cache"/managed/MacVoice.dll MacVoice.cs
+"$DOTNET_ROOT/dotnet" "$csc" -nologo -target:library -optimize+ -nostdlib -langversion:9 -r:"$d/Managed/mscorlib.dll" -r:"$d/Managed/netstandard.dll" -r:"$d/Managed/System.dll" -r:"$d/Managed/System.Core.dll" -r:"$u/Variations/mono/Managed/UnityEngine.CoreModule.dll" -r:"$u/Variations/mono/Managed/UnityEngine.AudioModule.dll" -r:"$d/Managed/com.whisper.unity.dll" -out:"$cache"/managed/MacVoice.dll MacVoice.cs EnglishAmounts.cs
 set -e
 mkdir -p "$cache"/managed
 printf 'global using System; global using System.IO; global using System.Collections.Generic; global using System.Linq;\n' > "$cache"/managed/Common.cs

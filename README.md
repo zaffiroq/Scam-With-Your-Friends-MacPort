@@ -44,7 +44,9 @@ SteamCMD installs the current Steam build. Check the supported version above bef
 - Addressables path fixes for the in-game desktop and its applications.
 - Qwen3-ASR and streaming Qwen3-TTS 0.6B Q8 through audio.cpp with Metal, voice prompt caching and an adaptive playback buffer.
 - Native decoded PCM playback for live calls, the game's configured silence threshold (1.25 seconds by default) and early delivery of optional short acknowledgements.
-- For Russian calls, Qwen3-ASR can start transcribing after 250 ms of silence. Speech that resumes invalidates the preview. Only the final turn can be submitted, and the adapter reuses a preview only when the audio matches exactly.
+- The adapter tries Qwen3-ASR first for every call language. It can start transcribing after 250 ms of silence and reuses the result only when the final audio and language match. Resuming speech invalidates the preview.
+- For a single whole-dollar amount in English, the adapter checks the number with a second decode at a slightly different speed. If the readings disagree, a third decode must confirm the correction. This can add recognition time on longer turns.
+- Hebrew and Estonian are outside the [official Qwen3-ASR language list](https://huggingface.co/Qwen/Qwen3-ASR-0.6B). Recognition in these languages is experimental. The adapter uses the bundled Whisper model if Qwen fails or returns Arabic script for Hebrew.
 - Local saves and settings under `~/Library/Application Support/local.scamwithyourfriends.native`. Back up this directory before moving profiles.
 
 ## Verification and limitations
