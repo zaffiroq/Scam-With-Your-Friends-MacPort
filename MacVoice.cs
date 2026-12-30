@@ -250,6 +250,7 @@ public sealed class MacVoice : IDisposable {
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += (scene, mode) =>
             Debug.Log("[MacVoice] Scene: " + scene.name);
         measuring = Array.IndexOf(Environment.GetCommandLineArgs(), "-scamMeasure") >= 0;
+        MacFrames.Initialize();
         if (measuring)
             Application.onBeforeRender += Measure;
         idle = new Timer(_ => {
@@ -272,6 +273,7 @@ public sealed class MacVoice : IDisposable {
         });
     }
     public static void DesktopReady() {
+        MacFrames.DesktopReady();
         Debug.Log("[MacPort] Desktop initialized, available memory MiB: " + available_memory_mib());
     }
     static int frames;
