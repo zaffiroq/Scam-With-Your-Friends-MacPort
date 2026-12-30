@@ -123,6 +123,17 @@ il.Emit(OpCodes.Ldarg_2);
 il.Emit(OpCodes.Call, VoiceMethod("Recognize"));
 il.Emit(OpCodes.Ret);
 var compatibility = speech.GetType("WindowsSpeechCompatibility");
+// Preserve the original provider IDs and translated model names. Only the
+// two local Whisper entries go through the Qwen3-ASR adapter.
+foreach (var name in new[] { "RecognitionLabel", "RecognitionDescription" }) {
+    var format = compatibility.Methods.Single(m => m.Name == name);
+    il = format.Body.GetILProcessor();
+    var result = format.Body.Instructions.Last();
+    il.InsertBefore(result, il.Create(OpCodes.Ldarg_0));
+    if (name == "RecognitionDescription")
+        il.InsertBefore(result, il.Create(OpCodes.Call, speech.GetType("LanguageManager").Methods.Single(m => m.Name == "get_EffectiveCode")));
+    il.InsertBefore(result, il.Create(OpCodes.Call, VoiceMethod(name)));
+}
 var memory = compatibility.Methods.Single(m => m.Name == "AvailableSpeechMemoryMiB" && m.Parameters.Count == 2);
 il = Empty(memory);
 il.Emit(OpCodes.Ldarg_0);

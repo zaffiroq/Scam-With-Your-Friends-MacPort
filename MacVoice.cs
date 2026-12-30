@@ -46,6 +46,23 @@ public sealed class MacVoice : IDisposable {
     static string previewLanguage;
     static bool HasQwen => !string.IsNullOrEmpty(modelPath) && File.Exists(modelPath);
 
+    // The game's two local provider IDs select the fallback model. The menu
+    // and the in-game phone both format these IDs through the same methods.
+    static bool UsesQwenLabel(string choice) =>
+        (choice == "WhisperBase" || choice == "WhisperSmall") && HasQwen;
+
+    public static string RecognitionLabel(string localized, string choice) =>
+        UsesQwenLabel(choice) ? "Qwen3-ASR (" + localized + ")" : localized;
+
+    public static string RecognitionDescription(string localized, string choice, string language) {
+        if (!UsesQwenLabel(choice)) return localized;
+        if (language?.StartsWith("ru", StringComparison.OrdinalIgnoreCase) == true)
+            return "Речь распознаёт Qwen3-ASR на этом Mac. При сбое используется резервная модель Whisper. " + localized;
+        if (language?.StartsWith("en", StringComparison.OrdinalIgnoreCase) == true)
+            return "Qwen3-ASR runs locally. Whisper is the fallback. " + localized;
+        return "Qwen3-ASR → Whisper. " + localized;
+    }
+
     public static bool AllowPartial() => !HasQwen;
 
     public static float ResponsePause(float seconds, int silence, List<float> buffer, string language) {

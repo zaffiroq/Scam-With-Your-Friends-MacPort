@@ -20,7 +20,7 @@ cd Scam-With-Your-Friends-MacPort
 ./build.sh "$HOME/Games/Scam With Your Friends"
 ```
 
-4. Sign in to Steam for macOS with the account that owns the game. Open the generated app in Finder or run `open "Scam with your friends.app"`. Allow microphone access at the macOS prompt. Use the in-game speech settings to select Qwen3-TTS and your call language. The Whisper recognition option uses the native Qwen3-ASR adapter when available.
+4. Sign in to Steam for macOS with the account that owns the game. Open the generated app in Finder or run `open "Scam with your friends.app"`. Allow microphone access at the macOS prompt. Select Qwen3-TTS for speech synthesis and set your call language. For local recognition, choose **Qwen3-ASR (Whisper Base)** or **Qwen3-ASR (Whisper Small)**. The name in parentheses identifies the fallback model.
 
 `./install.sh` copies the signed app to `~/Applications/Scam with your friends Native.app`. It builds first if needed and preserves an existing installation. To build into a different location, pass a new app path as the second argument to `build.sh`. Use `SCAM_BUILD_DIR` to put the dedicated cache on another volume. The build writes its intermediate files into `work/` by default. Keep the source game and the build directory separate.
 
