@@ -20,7 +20,7 @@ cd Scam-With-Your-Friends-MacPort
 ./build.sh "$HOME/Games/Scam With Your Friends"
 ```
 
-4. Sign in to Steam for macOS with the account that owns the game. Open the generated app in Finder or run `open "Scam with your friends.app"`. Allow microphone access at the macOS prompt. Use the in-game speech settings to select Qwen3-TTS and your call language. The Whisper recognition option uses the native Qwen3-ASR adapter when available.
+4. Sign in to Steam for macOS with the account that owns the game. Open the generated app in Finder or run `open "Scam with your friends.app"`. Allow microphone access at the macOS prompt. Select Qwen3-TTS for speech synthesis and set your call language. For local recognition, choose **Qwen3-ASR (Whisper Base)** or **Qwen3-ASR (Whisper Small)**. The name in parentheses identifies the fallback model.
 
 `./install.sh` copies the signed app to `~/Applications/Scam with your friends Native.app`. It builds first if needed and preserves an existing installation. To build into a different location, pass a new app path as the second argument to `build.sh`. Use `SCAM_BUILD_DIR` to put the dedicated cache on another volume. The build writes its intermediate files into `work/` by default. Keep the source game and the build directory separate.
 
@@ -41,6 +41,10 @@ SteamCMD installs the current Steam build. Check the supported version above bef
 ## What's included
 
 - ARM64 Unity Mono, validated Metal shaders, native Steamworks.NET and WebRTC, local icon extraction and a locally signed app.
+- Metal integer rendering-layer outputs for the triplanar wall shaders. Closed break rooms and meeting rooms hide selected furniture and fixtures until the door opens or the player or camera enters.
+- The stairwell keeps the first floor's directional light across floor transitions. The game's floor streamer resumes control outside the stairwell.
+- Borderless fullscreen uses the selected game resolution. The menu uses one full-screen camera and checks room visibility from its position.
+- The desktop prepares the selected wallpaper and app icons when a workspace is available. It keeps the initialized UI between visits and loads other wallpapers on demand.
 - Addressables path fixes for the in-game desktop and its applications.
 - Qwen3-ASR and streaming Qwen3-TTS 0.6B Q8 through audio.cpp with Metal, voice prompt caching and an adaptive playback buffer.
 - Native decoded PCM playback for live calls, the game's configured silence threshold (1.25 seconds by default) and early delivery of optional short acknowledgements.
@@ -53,13 +57,13 @@ SteamCMD installs the current Steam build. Check the supported version above bef
 
 The original port was tested on a MacBook Air M4 with 16 GB of memory. Steam login, solo lobby, desktop, speech input and audible Russian replies worked. Windows multiplayer and invitations still need a second player for an end-to-end test.
 
-The published checkout built and launched on the same Mac with Python 3.14.7. All 15,400 shader variants passed conversion. Unity still logs a runtime Metal pipeline error when a `float4` output targets an `R8Uint` attachment. The game continued to the menu and initialized Steam, the microphone and Qwen3-ASR. The visual impact of this error is unknown.
+The checkout built and launched on the same Mac with Python 3.14.7. All 15,400 shader variants passed conversion. The corrected triplanar shaders passed a Metal pipeline test with an `R8Uint` attachment. In the solo lobby, the wall concealed the furniture in the adjacent room.
 
 In a local test with synthetic Russian speech, a 600 ms pause inside a sentence produced one complete transcript. The final recognition step took 6 ms after the silence threshold in the repeat test. This measures the adapter alone, without a server request or voice playback.
 
 Before the pause fix, three Russian turns took **2.26–2.40 seconds** from the last voiced sample to audio in Unity. The server portion alone took 1.10–1.38 seconds. Warm Qwen synthesis delivered the first block in 220–260 ms. Short acknowledgements are counted separately. The remote dialogue service needs a network connection. Response time and recognition accuracy vary.
 
-To inspect the result, run the commands below. Look for `[MacVoice]` and `[Turn]` in the log. The log can contain dialogue and account identifiers. Redact it before sharing.
+To inspect the result, run the commands below. Look for `[MacVoice]` and `[Turn]` for audio, and `[Frames]` for menu, computer entry and desktop frame intervals. The entry measurement includes the camera transition. Menu and desktop summaries cover up to ten seconds each. Unity may report unavailable CPU or GPU timings as `n/a`. The log can contain dialogue and account identifiers. Redact it before sharing.
 
 ```bash
 codesign --verify --deep --strict "Scam with your friends.app"

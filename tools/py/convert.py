@@ -300,8 +300,31 @@ def postprocess_msl(src):
         raise ConvertError('framebuffer fetch inputs are not supported')
     # Unity compiles with preserveInvariance and marks clip positions invariant (needed for depth prepass + ZTest Equal)
     src = src.replace('float4 mtl_Position [[ position ]];', 'float4 mtl_Position [[ position, invariant ]];')
+    src = fix_rendering_layer_output(src)
     src = widen_fragment_outputs(src)
     return src, uses_remap_fc
+
+
+def fix_rendering_layer_output(src):
+    """URP binds the rendering-layer mask as an unsigned integer attachment.
+
+    Some triplanar DepthNormals variants convert the mask to float for D3D.
+    Preserve the original bits and leave ordinary MRT colors untouched.
+    """
+    declaration = 'float4 SV_Target1 [[ color(rp_output_remap_1) ]];'
+    if declaration not in src or '_RenderingLayerMaxInt' not in src:
+        return src
+    mask = re.search(r'(\w+) = uint\(FGlobals\._RenderingLayerMaxInt\) & '
+                     r'as_type<uint>\(UnityPerDraw\.unity_RenderingLayer\.x\);', src)
+    if not mask:
+        return src
+    write = 'output.SV_Target1.x = float(%s);' % mask.group(1)
+    padding = 'output.SV_Target1.yzw = float3(0.0, 0.0, 0.0);'
+    if write not in src or padding not in src:
+        return src
+    src = src.replace(declaration, 'uint4 SV_Target1 [[ color(rp_output_remap_1) ]];')
+    src = src.replace(write, 'output.SV_Target1.x = %s;' % mask.group(1))
+    return src.replace(padding, 'output.SV_Target1.yzw = uint3(0);')
 
 
 _FRAG_OUT_STRUCT = re.compile(r'struct Mtl_FragmentOut\n\{\n(.*?)\n\};\n', re.S)
